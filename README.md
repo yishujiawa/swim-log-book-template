@@ -1,54 +1,91 @@
-# Swim Log Book (template)
+# Swim Log Book
 
-A single-file logbook for private swimming coaches. It tracks students, classes, prepaid packages and income, and includes an AI "supervisor" that reads each class report and suggests the next steps.
+Built by a private swim coach tired of juggling WhatsApp reports, package payments and guesswork on why a child was stuck.
 
-This is a clean template: it contains **no student, parent or class data**. All data is created by the coach inside the app and saved in the coach's own private storage, never in this file.
+It comes in **two versions**. Both are clean templates with **no student, parent or class data**.
 
-## Features
+| | **Simple app** (`index.html`) | **Claude version** (`claude-artifact/index.html`) |
+|---|---|---|
+| Install on phone or computer | ✅ From the GitHub Pages link | Opens inside Claude, can be added to the home screen |
+| Works offline | ✅ | ✅ Device copy, syncs when back online |
+| Students, schedule, packages, income | ✅ | ✅ |
+| Rates, payment style, report formats | ✅ | ✅ |
+| Skill tree | ✅ You tap each step yourself | ✅ The AI supervisor updates it after every report |
+| Report writing | You type the lesson record and plan | Claude writes them from your notes or voice |
+| AI supervisor: next steps, safety flags, drills, cues, videos | ❌ | ✅ |
+| Theory: upload your coaching framework | ❌ | ✅ |
+| Sync between phone and computer | ❌ One device; use backup and restore to move data | ✅ Private database on your Claude account |
+| Cost | Free | Claude features use your Claude usage |
 
-- **Today:** upcoming classes, and logging a class by voice or text. Claude turns rough notes into a parent-ready report.
-- **Students:** profiles, groups and siblings, a waitlist, archiving instead of deleting, and term summaries every 8 classes.
-- **Skills:** a skill tree by domain (floating, kicking, breath control, entries, timing) and age group, with a 4-step progression and SwimSafer stage tags.
-  - After every report, the supervisor updates skill levels and flags safety concerns.
-  - For each roadblock it suggests drills with verbal and visual cues, songs and video searches.
-- **Schedule:** weekend slots, a weekly class cap, conflict detection, a location book and calendar links.
-- **Money:** your own rates by number of students, a choice of payment style, payment status, annual income and optional expenses, and CSV export.
-- **Theory:** upload a PDF or text coaching framework. The supervisor uses the active framework.
-- **Settings:** rates, payment style, package size, report templates, certificate expiry reminders, and JSON backup and restore.
+---
 
-## Running it
+## Simple app: install from GitHub Pages
 
-The app is built to run as a **Claude artifact**. It uses the artifact runtime (`window.claude.use`) for:
+**Open it:** https://yishujiawa.github.io/swim-log-book-template/
+
+**Install on iPhone:**
+1. Open the link in **Safari**.
+2. Tap **Share**.
+3. Tap **Add to Home Screen**.
+
+**Install on Android:**
+1. Open the link in **Chrome**.
+2. Tap **⋮**.
+3. Tap **Install app** (or **Add to Home screen**).
+
+**Install on a computer:**
+1. Open the link in Chrome or Edge.
+2. Click the install icon in the address bar.
+
+**Your data:**
+- It is saved on that device only, in that browser, and is never sent anywhere.
+- Download a backup regularly (**Settings → Storage & backup**). Clearing browser data or changing phones without a backup loses the log book.
+- To move to another device, restore the backup file there.
+
+**Voice notes:** tap the microphone on your phone keyboard and speak into the notes box.
+
+## Claude version: artifact with AI and sync
+
+This version runs as a **Claude artifact**. It uses the artifact runtime (`window.claude.use`):
 
 | Capability | Used for |
 |---|---|
-| `db` | Private cloud storage. Rules are `coach/*` and `logbook/*`, both owner read/write only. |
-| `sample` | Report writing and the supervisor (uses Claude). |
-| `dictation` | Voice notes. |
+| `db` | Private cloud storage, synced across your devices. Rules: `coach/*` and `logbook/*`, owner read and write only. |
+| `sample` | Report writing, term summaries and the AI supervisor. |
+| `dictation` | Speaking your notes. |
 | `downloads` | Backups and CSV export. |
 | `user` | Identifying the signed-in coach. |
 
-To use it:
+To set it up, give Claude the file `claude-artifact/index.html` and ask: *"Publish this as an artifact with db (owner-only rules for `coach` and `logbook`), sample, dictation, downloads and user capabilities."* Then open the artifact link on your phone and add it to your home screen.
 
-1. In Claude, ask: *"Publish this index.html as an artifact with db (owner-only rules for `coach` and `logbook`), sample, dictation, downloads and user capabilities."*
-2. Open the artifact link on your phone and add it to your home screen.
+---
 
-Data is also cached in the browser's `localStorage` (`swimlog-v3`), so recent data stays viewable offline.
+## Features (both versions)
 
-Opened as a plain web page (for example on GitHub Pages), the layout loads, but cloud sync, AI reports and the supervisor won't work.
+- **Today:** upcoming classes, logging a class, and reminders for payments, term summaries and certificate expiry.
+- **Students:** profiles, groups and siblings, a waitlist, archiving instead of deleting, and a term summary every 8 classes.
+- **Skills:** a skill tree by domain (floating, kicking, breath control, entries, timing) and age group, with a 4-step progression and SwimSafer stage tags.
+- **Schedule:** weekly slots, conflict detection, a location book and calendar links.
+- **Money:** your own rates, a choice of payment style, payment status, annual income and optional expenses, and CSV export.
+- **Settings:** rates, payment style, package size, report templates, certificate reminders, and backup and restore.
 
-## Customising
+## Setting up rates and payments
 
-- **Currency:** amounts show as `$` with no country attached, so any dollar-style currency works.
-- **Rates:** none are set when you start. In **Settings → Rates & payment**, add one row per group size you teach: the number of students and the price per class. For example, 1 student at your private rate and 2 students at your sibling rate. A class with more students than any row uses the largest row below it. Clear a row to remove it.
-- **Payment style:** choose one in the same section:
+- **Currency:** amounts show as `$` with no country attached.
+- **Rates:** none are set when you start. In **Settings → Rates & payment**, add one row per group size you teach: the number of students and the price per class. A class with more students than any row uses the largest row below it. Clear a row to remove it.
+- **Payment style:**
   - *Prepaid package:* the parent pays before the package starts. Each new package is marked paid, and you're reminded to collect for the next one when a package is used up.
   - *Pay after package:* each new package starts as not paid. When it's used up, you're reminded to collect.
-  - *Pay per class:* there are no packages. Each class is charged on its own and listed under Money until you mark it paid.
-- **Package size:** set **Classes per package** to any number (4, 8, 10…). You can also edit the price, size and paid status of each package on its own.
+  - *Pay per class:* no packages. Each class is charged on its own and listed under Money until you mark it paid.
+- **Package size:** set **Classes per package** to any number. You can also edit each package's price, size and paid status on its own.
+- **Report formats:** set per class under Settings, with placeholders like `{{student_names}}`, `{{lesson_record}}` and `{{plan}}`.
 - **Default curriculum:** `DEF_CUR` near the top of the script. It can also be edited in the Skills tab.
-- **Report formats:** set per group under Settings, using placeholders like `{{student_names}}`, `{{lesson_record}}` and `{{plan}}`.
+
+## For developers
+
+- Make all changes in `claude-artifact/index.html`, then run `python3 tools/build_app.py` to regenerate the simple app (`index.html`).
+- After changing any app file, bump `VERSION` in `sw.js` so installed apps pick up the update.
 
 ## Privacy
 
-Don't commit backups (`.json` exports) or CSV files to this repository. They contain student data.
+Don't commit backups (`.json`) or CSV exports to this repository. They contain student data.

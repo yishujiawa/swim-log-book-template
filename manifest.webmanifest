@@ -1,0 +1,14 @@
+{
+  "name": "Swim Log Book",
+  "short_name": "Swim Log",
+  "description": "A logbook for private swim coaches: students, classes, packages, skills and income.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eaf4fb",
+  "theme_color": "#0a6fb5",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

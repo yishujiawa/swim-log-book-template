@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Swim Log Book</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a6fb5">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swim Log">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -119,7 +125,7 @@ const DEF={coach:'',rates:{},payStyle:'prepaid',pkgSize:4,capacity:4,counts:{att
 const KEYS=['students','groups','packages','lessons','expenses','locations'];
 let S={settings:structuredClone(DEF)};KEYS.forEach(k=>S[k]=[]);
 let db=null,dict=null,sample=null,dl=null,loaded=false,tab='today',ui={filter:'active',q:'',sel:null,skillSel:null};
-const TABS={today:'Today',students:'Students',skills:'Skills',schedule:'Schedule',money:'Money',theory:'Theory',settings:'Settings'};
+const TABS={today:'Today',students:'Students',skills:'Skills',schedule:'Schedule',money:'Money',settings:'Settings'};
 
 /* ---------- storage: Claude account database + device copy for offline ---------- */
 const pending=new Set();let flushing=false;
@@ -128,14 +134,14 @@ function local(){try{localStorage.setItem(LS,JSON.stringify({S,pending:[...pendi
 function readLocal(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}}
 function setSync(t){$('#sync').textContent=t}
 function save(...keys){keys.forEach(k=>pending.add(k));local();clearTimeout(save.t);save.t=setTimeout(flush,500);render()}
-async function flush(){if(!db){setSync(pending.size?'Saved on this device only':'Preview');return}if(flushing)return;flushing=true;
+async function flush(){if(!db){pending.clear();local();setSync('Saved on this device');return}if(flushing)return;flushing=true;
  while(pending.size){const k=[...pending][0];setSync('Saving…');
   try{await Promise.race([db.doc('logbook/'+k).set(k==='settings'?{v:S.settings}:{items:S[k]}),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),15000))]);pending.delete(k);local()}
   catch(e){flushing=false;const c=e&&e.code;setSync(c==='quota_exceeded'?'Storage full: download a backup':'Offline: saved on this device');if(c!=='quota_exceeded'&&c!=='invalid_argument')setTimeout(flush,20000);return}}
  flushing=false;setSync('Saved to your account')}
 addEventListener('online',()=>flush());
 async function boot(){
- const use=n=>(window.claude&&window.claude.use)?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+ const use=n=>Promise.resolve(n==='downloads'?{save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}}:null);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
  use('dictation').then(d=>{dict=d;if(d){d.onFinal(({text})=>{const n=$('#notes');if(n){n.value=(n.value?n.value.trimEnd()+' ':'')+text;n.dispatchEvent(new Event('input',{bubbles:true}))}});d.onState(({state})=>{const b=$('#mic');if(b){b.classList.toggle('on',state==='listening');b.textContent=state==='listening'?'Stop':'Speak notes'}})}if(loaded&&!$('#modal').classList.contains('on'))render()});
  use('sample').then(s=>{sample=s;soft();kick()});use('downloads').then(d=>{dl=d});
  const L=readLocal();
@@ -143,7 +149,7 @@ async function boot(){
  db=await use('db');let remote=null;
  if(db){try{const ks=[...KEYS,'settings','inbox'];const snaps=await Promise.all(ks.map(k=>db.doc('logbook/'+k).get()));remote={};snaps.forEach((s,i)=>{if(s.exists)remote[ks[i]]=structuredClone(s.data())})}catch(e){remote=null}}
  clearTimeout(timer);apply(L,remote);if(remote&&remote.inbox)applyInbox(remote.inbox);loaded=true;
- if(remote)setSync(pending.size?'Syncing…':'Saved to your account');else if(!db)setSync(L?'Preview: device copy':'Preview: not saved');else setSync('Offline: using this device’s copy');
+ if(remote)setSync(pending.size?'Syncing…':'Saved to your account');else if(!db)setSync('Saved on this device');else setSync('Offline: using this device’s copy');
  render();if(pending.size)flush();liveSync();kick()}
 function cascadeRename(from,to){if(!from||!to||from===to)return;const o=from.toLowerCase();S.students.forEach(s=>{if((s.condo||'').toLowerCase()===o){s.condo=to;if(s.notes)s.notes=s.notes.split(from).join(to)}});S.groups.forEach(g=>{if((g.condo||'').toLowerCase()===o)g.condo=to});pending.add('students');pending.add('groups');pending.add('locations')}
 function normalize(){S.locations.forEach(l=>{if(l.renamedFrom){cascadeRename(l.renamedFrom,l.name);delete l.renamedFrom}});S.students.forEach(s=>{if(!s.status)s.status=s.active===false?'archived':'active';s.roadblocks=(s.roadblocks||[]).map(r=>typeof r==='string'?{id:uid(),title:r,status:'open'}:r);s.skills=s.skills||{}});if(!S.settings.curriculum)S.settings.curriculum=structuredClone(DEF_CUR)}
@@ -263,7 +269,7 @@ function vToday(){const d=new Date();const act=S.groups.filter(gActive);
 function vStudents(){const f=ui.filter,q=ui.q.toLowerCase();
  const list=S.students.filter(s=>f==='all'||sStatus(s)===f).filter(s=>!q||s.name.toLowerCase().includes(q)||(s.condo||'').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
  if(ui.sel&&!list.some(s=>s.id===ui.sel))ui.sel=null;if(!ui.sel&&list[0])ui.sel=list[0].id;
- let h='<div class="row sb"><h1>Students</h1><span class="row"><button class="btn" data-act="import">Import past report</button><button class="btn p" data-act="editStudent">Add student</button></span></div>';
+ let h='<div class="row sb"><h1>Students</h1><span class="row"><button class="btn p" data-act="editStudent">Add student</button></span></div>';
  h+='<div class="split" style="margin-top:16px"><div><input id="q" placeholder="Search name or condo" value="'+esc(ui.q)+'" aria-label="Search students"><div class="row" style="margin:10px 0">'+[['active','Active'],['waitlist','Waitlist'],['archived','Archived'],['all','All']].map(([k,l])=>'<button class="btn s'+(f===k?' p':'')+'" data-filter="'+k+'">'+l+'</button>').join('')+'</div><div class="list">'+
  (list.map(s=>'<button data-sel="'+s.id+'" aria-current="'+(ui.sel===s.id)+'"><span><b>'+esc(s.name)+'</b><br><span class="mute">'+esc((s.age!==''&&s.age!=null?s.age+' y/o':AGEG[ageG(s)])+(s.condo?' · '+s.condo:''))+'</span></span>'+(sStatus(s)!=='active'?'<span class="chip y">'+(sStatus(s)==='waitlist'?'Waitlist':'Archived')+'</span>':'')+'</button>').join('')||'<p class="mute">No students here.</p>')+'</div></div><div>'+(ui.sel?studentDetail(stu(ui.sel)):'<div class="empty">Select a student</div>')+'</div></div>';
  return h}
@@ -284,11 +290,7 @@ function studentDetail(s){const gs=studentGroups(s.id);const st=sStatus(s);
 function vSkills(){const act=S.students.filter(s=>sStatus(s)!=='waitlist');if(!act.length)return '<h1>Skills & Drills</h1><div class="empty">Add a student first.</div>';
  if(!ui.skillSel||!stu(ui.skillSel))ui.skillSel=(act.find(s=>sStatus(s)==='active')||act[0]).id;const s=stu(ui.skillSel);const A=s.analysis;const L=lastRep(s.id);
  let h='<div class="row sb"><h1>Skills & Drills</h1><select id="skSel" aria-label="Student" style="width:auto;min-width:220px">'+act.map(x=>'<option value="'+x.id+'"'+(x.id===s.id?' selected':'')+'>'+esc(dn(x))+(sStatus(x)==='archived'?' (archived)':'')+(stale(x)?' • new report':'')+'</option>').join('')+'</select></div>';
- let st='';if(SUP.cur===s.id)st='<div class="alert b"><span>Your supervisor is reviewing '+esc(s.name)+'’s latest report and updating the skill tree…</span></div>';
- else if(stale(s))st='<div class="alert b"><span>'+(SUP.err==='not_granted'?'The supervisor needs permission to use Claude.':!sample?'The supervisor works when the app is open on claude.ai.':SUP.busy?'Queued for review…':'Review starting…')+'</span>'+(SUP.err==='not_granted'||SUP.err&&!SUP.busy?'<button class="btn p s" data-act="supRetry">Start review</button>':'')+'</div>';
- else if(A)st='<p class="mute">Reviewed automatically after the '+esc(longD(A.basisDate||A.at))+' report. The supervisor re-checks every time a new report is saved.</p>';
- else if(!L)st='<p class="mute">No reports yet. After you log '+esc(s.name)+'’s first class, the supervisor reviews it automatically.</p>';
- h+='<div style="margin-top:12px">'+st+'</div>';
+ h+='<p class="mute" style="margin-top:12px">Tap a step on each skill to record progress. Tap it again to step back.</p>';
  if(A){
   (A.safety||[]).forEach(x=>{h+='<div class="alert r"><span><b>'+(x.level==='high'?'Safety: act now':'Safety: watch')+'</b> · '+esc(x.issue)+'<br>'+esc(x.action)+'</span></div>'});
   h+='<div class="card top" style="margin-top:12px"><h2 style="margin:0 0 6px">Next class plan</h2><p style="margin:0 0 8px">'+esc(A.summary)+'</p>'+(A.focus?'<p style="margin:0 0 8px"><span class="chip">Today’s BLABT focus</span> '+esc(A.focus)+'</p>':'')+'<ol style="margin:0;padding-left:20px">'+(A.plan||[]).map(x=>'<li style="margin:4px 0">'+esc(x)+'</li>').join('')+'</ol></div>';
@@ -300,7 +302,7 @@ function vSkills(){const act=S.students.filter(s=>sStatus(s)!=='waitlist');if(!a
  const list=skillsFor(s);const mastered=list.filter(k=>sk(s,k.id).s>=4).length;const ss1=list.filter(k=>k.ss==='Stage 1');const ss1m=ss1.filter(k=>sk(s,k.id).s>=4).length;
  h+='<h2>Skill tree: '+esc(AGEG[ageG(s)])+'</h2><div class="kpis">'+DOMAINS.map(d=>{const Lv=domainLevel(s,d);const ks=list.filter(k=>k.d===d);const m=ks.filter(k=>sk(s,k.id).s>=4).length;return '<div class="card kpi"><div class="mute">'+d+'</div><div class="v">'+(Lv>4?'Complete':'Level '+Lv)+'</div><div class="meter"><i style="width:'+(ks.length?Math.round(m/ks.length*100):0)+'%"></i></div><div class="mute" style="margin-top:4px">'+m+' of '+ks.length+' mastered</div></div>'}).join('')+
  '<div class="card kpi"><div class="mute">SwimSafer Stage 1 readiness</div><div class="v">'+ss1m+'/'+ss1.length+'</div><div class="meter"><i style="width:'+(ss1.length?Math.round(ss1m/ss1.length*100):0)+'%"></i></div><div class="mute" style="margin-top:4px">'+mastered+' of '+list.length+' skills mastered</div></div></div>';
- h+='<div class="row sb" style="margin:14px 0 8px"><p class="mute" style="margin:0">Set by the supervisor from your reports, following the 4-step progression: 1 on land · 2 supported & stationary · 3 moving with aid · 4 unsupported (green = mastered). Red = needs review.</p><button class="btn s" data-act="adjust">'+(ui.adjust?'Done adjusting':'Adjust manually')+'</button></div><div class="tree">'+
+ h+='<div class="row sb" style="margin:14px 0 8px"><p class="mute" style="margin:0">Your record of each skill, following the 4-step progression: 1 on land · 2 supported & stationary · 3 moving with aid · 4 unsupported (green = mastered). Red = needs review.</p><button class="btn s" data-act="adjust">'+(ui.adjust?'Done adjusting':'Adjust manually')+'</button></div><div class="tree">'+
  DOMAINS.map(d=>'<div class="card" style="padding:14px"><h3>'+d+'</h3>'+[1,2,3,4].map(Lv=>{const ks=list.filter(k=>k.d===d&&k.l===Lv);if(!ks.length)return'';return '<div class="lvl">'+LEVELS[Lv]+'</div>'+ks.map(k=>{const v=sk(s,k.id);return '<div class="sk'+(v.s>=4?' m':'')+(v.r?' rv':'')+'"><div class="nm">'+esc(k.n)+'<small>'+esc((v.s?STEPS[v.s]:'Not started')+(k.ss?' · SwimSafer '+k.ss:'')+(v.e?' · '+v.e:''))+'</small></div><div class="segs">'+[1,2,3,4].map(i=>ui.adjust?'<button class="seg'+(v.s>=i?' on':'')+'" data-act="step" data-s="'+s.id+'" data-k="'+k.id+'" data-i="'+i+'" aria-label="'+esc(k.n)+': '+STEPS[i]+'">'+i+'</button>':'<span class="seg'+(v.s>=i?' on':'')+'" style="display:grid;place-items:center;cursor:default">'+i+'</span>').join('')+(ui.adjust?'<button class="rvb'+(v.r?' on':'')+'" data-act="review" data-s="'+s.id+'" data-k="'+k.id+'" aria-label="Flag '+esc(k.n)+' for review">!</button>':'')+'</div></div>'}).join('')}).join('')+'</div>').join('')+'</div>';
  return h}
 function rbCard(s,r){const q=(r.searches&&r.searches.length?r.searches:[r.title+' swim drill '+(ageG(s)==='T'?'toddler':ageG(s)==='A'?'adult':'kids')]);
@@ -345,7 +347,7 @@ function vSettings(){const st=S.settings;
  h+='<h2>Which statuses count as a class</h2><div class="card">'+Object.entries(STATUSES).map(([k,v])=>'<label class="ck"><input type="checkbox" data-count="'+k+'"'+(counts(k)?' checked':'')+'> '+v+'</label>').join('')+'<p class="mute">Unticked statuses do not use a package class: the class simply moves to the next session.</p></div>';
  h+='<h2>Report template</h2><div class="card"><p class="mute" style="margin-top:0">Placeholders: {{report_no}} {{class_ord}} {{session_ord}} (counts the trial) {{phone}} {{student_code}} {{student_names}} {{location}} {{age}} {{parent}} {{lesson_label}} {{lesson_record}} {{plan}} {{lesson_history}} {{date}} {{coach_name}}. Claude writes the lesson record and plan from your notes; the app fills the rest.</p><textarea id="sTpl" style="min-height:230px">'+esc(st.template)+'</textarea><div class="row" style="margin-top:10px"><button class="btn p s" data-act="saveTpl">Save template</button><button class="btn s" data-act="resetTpl">Reset to my format</button></div></div>';
  h+='<h2>My certificates</h2><div class="card">'+(st.certs||[]).map((c,i)=>'<div class="row sb" style="padding:6px 0;border-bottom:1px solid var(--line)"><span><b>'+esc(c.name)+'</b> · expires '+fmtD(c.expiry)+'</span><button class="btn s" data-act="certDel" data-i="'+i+'">Remove</button></div>').join('')+'<div class="two"><div><label for="cName">Certificate</label><input id="cName"></div><div><label for="cExp">Expiry date</label><input id="cExp" type="date"></div></div><button class="btn p s" style="margin-top:10px" data-act="certAdd">Add certificate</button><p class="mute">Today warns you 60 days before expiry.</p></div>';
- h+='<h2>Storage & backup</h2><div class="card"><p style="margin-top:0">Your log book is saved to a private database on your Claude account. Only you can open or change it, and it stays when the app is updated. A copy is also kept on this device, so logging works without signal and syncs when you are back online.</p><div class="row">'+(dl?'<button class="btn p s" data-act="backup">Download backup (.json)</button>':'')+'<button class="btn s" data-act="copyBackup">Copy backup text</button></div><label for="restore">Restore from backup file (replaces everything)</label><input type="file" id="restore" accept=".json,application/json"></div>';
+ h+='<h2>Storage & backup</h2><div class="card"><p style="margin-top:0">Your log book is saved on this device only, in this browser. It works without signal. Nothing is sent anywhere. Download a backup regularly: if you clear your browser data or change phones, restore from the backup file.</p><div class="row">'+(dl?'<button class="btn p s" data-act="backup">Download backup (.json)</button>':'')+'<button class="btn s" data-act="copyBackup">Copy backup text</button></div><label for="restore">Restore from backup file (replaces everything)</label><input type="file" id="restore" accept=".json,application/json"></div>';
  return h}
 
 /* ---------- modals ---------- */
@@ -381,7 +383,7 @@ function mLog(gid,date){const act=S.groups.filter(gActive);if(!act.length){toast
  const g=grp(gid)||act[0];LG={gid:g.id,ups:[],rbs:[]};let draft={};try{draft=JSON.parse(localStorage.getItem('swimlog-draft')||'{}')}catch(e){}
  openM(head('Log class')+'<form id="fLog"><div class="two"><div><label for="lgG">Class</label><select id="lgG">'+act.map(x=>'<option value="'+x.id+'"'+(x.id===g.id?' selected':'')+'>'+esc(gName(x))+'</option>').join('')+'</select></div><div><label for="lgD">Date</label><input id="lgD" type="date" value="'+(date||today())+'"></div><div><label for="lgT">Type</label><select id="lgT"><option value="regular">Regular class</option><option value="trial">Trial class</option></select></div><div><label for="lgSt">Status</label><select id="lgSt">'+Object.entries(STATUSES).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></div><div><label for="lgDur">Duration</label><select id="lgDur">'+[30,45,60].map(x=>'<option'+(+g.dur===x?' selected':'')+'>'+x+'</option>').join('')+'</select></div></div><label>Who attended</label><div class="row" id="lgAtt"></div><p id="lgInfo" class="chip" style="margin-top:8px"></p>'+
  '<label for="notes">Your notes</label><div class="row" style="margin-bottom:6px">'+(dict?'<button type="button" class="btn s mic" id="mic" data-act="mic">Speak notes</button>':'')+'<span class="mute">'+(dict?'Speak or type.':'Tap the microphone on your phone keyboard to speak.')+' What you worked on, how it went, what got stuck.</span></div><textarea id="notes" style="min-height:160px">'+esc(draft.notes||'')+'</textarea>'+
- '<div id="lgMode"></div><div class="row" style="margin-top:12px">'+(sample?'<button type="button" class="btn p" data-act="aiReport">Write report with Claude</button>':'<span class="mute">Claude is not available here: write the report below.</span>')+'</div>'+
+ '<div id="lgMode"></div><div class="row" style="margin-top:12px">'+'<span class="mute">Write the report below. It is added to your report format with the lesson record filled in.</span>'+'</div>'+
  '<div id="lgOut"><label for="rep-all">Lesson record (report paragraph)</label><textarea id="rep-all" class="rec" data-k="all"></textarea><label for="plan-all">Plan moving forward (one per line, “Title: text”)</label><textarea id="plan-all" class="pln" data-k="all"></textarea></div>'+
  '<label for="lgNext">Next class focus (shows on Today)</label><input id="lgNext"><button class="btn p" style="margin-top:16px" type="submit">Save class</button></form>');
  const sync=()=>{const gg=grp($('#lgG').value);LG.gid=gg.id;$('#lgAtt').innerHTML=gg.studentIds.map(id=>'<label class="ck"><input type="checkbox" name="att" value="'+id+'" checked> '+esc(stu(id)?.name)+'</label>').join('');info()};
@@ -452,9 +454,9 @@ function impSave(){const j=LG.imp;if(!j)return;const ss=j.students||[];const ids
 const SUP={busy:false,cur:null,err:'',fails:{}};
 const hasRep=l=>Object.keys(l.rep||{}).length||(l.notes&&l.notes!=='(imported report)');
 const lastRep=sid=>S.lessons.filter(l=>(l.attendees&&l.attendees.length?l.attendees:grp(l.groupId)?.studentIds||[]).includes(sid)&&hasRep(l)).sort(byDate).at(-1);
-const stale=s=>{if(sStatus(s)!=='active')return false;const L=lastRep(s.id);return !!L&&(!s.analysis||s.analysis.basis!==L.id)&&(SUP.fails[s.id]||0)<3};
+const stale=s=>{return false;const L=lastRep(s.id);return !!L&&(!s.analysis||s.analysis.basis!==L.id)&&(SUP.fails[s.id]||0)<3};
 function soft(){if(loaded&&!$('#modal').classList.contains('on'))render()}
-async function runSupervisor(){if(SUP.busy||!sample||!loaded||SUP.err==='not_granted')return;const q=S.students.filter(stale);if(!q.length)return;SUP.busy=true;SUP.err='';
+async function runSupervisor(){return;if(SUP.busy||!sample||!loaded||SUP.err==='not_granted')return;const q=S.students.filter(stale);if(!q.length)return;SUP.busy=true;SUP.err='';
  for(const s of q){if(!stale(s))continue;SUP.cur=s.id;soft();try{await analyse(s.id)}catch(e){SUP.err=e||'error';SUP.fails[s.id]=(SUP.fails[s.id]||0)+1;if(e==='not_granted')break;if(e==='rate_limited'){setTimeout(runSupervisor,60000);break}}}
  SUP.busy=false;SUP.cur=null;soft();if(S.students.some(stale)&&SUP.err&&SUP.err!=='not_granted'&&SUP.err!=='rate_limited')setTimeout(runSupervisor,30000)}
 const kick=()=>setTimeout(runSupervisor,1200);
@@ -471,9 +473,7 @@ async function analyse(sid){const s=stu(sid);const L=lastRep(sid);const ls=S.les
  old.filter(o=>o.status!=='resolved'&&!nu.some(n=>n.id===o.id)).forEach(o=>keep.push({...o,status:'resolved',resolved:L.date}));
  s.roadblocks=[...nu,...keep];s.analysis={summary:j.summary||'',focus:j.focus||'',plan:j.plan||[],safety:j.safety||[],next_steps:j.next_steps||[],coach_feedback:j.coach_feedback||[],at:today(),n:ls.length,basis:L.id,basisDate:L.date};
  save('students')}
-async function termSummary(btn,gid){const g=grp(gid);const n=regular(gid).length;const ls=regular(gid).slice(-8);
- const prompt='Write a term progress summary for parents after '+n+' swimming classes, in warm professional English, in the coach’s voice ("we"). 180-250 words: where the child started this term, skills now achieved, what we are working on next, one encouraging line for home. Use only the facts below.'+frameworkText().slice(0,1500)+'\n\nStudents:\n'+studentCtx(g.studentIds)+'\n\nReports this term:\n'+ls.map(l=>longD(l.date)+': '+Object.values(l.rep||{}).map(r=>r.narrative).join(' ')+' '+(l.notes&&l.notes!=='(imported report)'?l.notes:'')).join('\n').slice(0,9000)+'\n\nReturn plain text, starting with the line "Term Progress Summary: '+gName(g)+' (Classes '+(n-7)+'–'+n+')".';
- const t=await ask(prompt,btn,'Writing…');if(t==null)return;g.terms=g.terms||{};g.terms[n]=t.trim();save('groups');tab='students';ui.sel=g.studentIds[0];render();toast('Term summary saved under Students')}
+async function termSummary(btn,gid){const g=grp(gid);const n=regular(gid).length;const cur=(g.terms||{})[n]||('Term Progress Summary: '+gName(g)+' (Classes '+(n-7)+'–'+n+')\n\n');openM(head('Term summary: '+esc(gName(g)))+'<form id="fTerm"><p class="mute" style="margin-top:0">Where the child started this term, skills achieved, what comes next.</p><textarea id="termT" style="min-height:240px">'+esc(cur)+'</textarea><button class="btn p" style="margin-top:12px" type="submit">Save summary</button></form>');$('#fTerm').onsubmit=e=>{e.preventDefault();g.terms=g.terms||{};g.terms[n]=$('#termT').value.trim();closeM();save('groups');tab='students';ui.sel=g.studentIds[0];render();toast('Term summary saved under Students')}}
 
 /* ---------- theory ---------- */
 function mTheory(id){const t=id?(S.settings.theory||[]).find(x=>x.id===id):{};
