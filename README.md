@@ -39,6 +39,7 @@ Opened as a plain web page (for example on GitHub Pages), the layout loads, but 
 
 ## Customising
 
+- **Currency:** amounts show as `$` with no country attached, so any dollar-style currency works.
 - **Rates:** none are set when you start. In **Settings → Rates & payment**, add one row per group size you teach: the number of students and the price per class. For example, 1 student at your private rate and 2 students at your sibling rate. A class with more students than any row uses the largest row below it. Clear a row to remove it.
 - **Payment style:** choose one in the same section:
   - *Prepaid package:* the parent pays before the package starts. Each new package is marked paid, and you're reminded to collect for the next one when a package is used up.
