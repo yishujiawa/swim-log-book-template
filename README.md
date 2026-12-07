@@ -12,9 +12,9 @@ This is a clean template: it contains **no student, parent or class data**. All 
   - After every report, the supervisor updates skill levels and flags safety concerns.
   - For each roadblock it suggests drills with verbal and visual cues, songs and video searches.
 - **Schedule:** weekend slots, a weekly class cap, conflict detection, a location book and calendar links.
-- **Money:** prepaid packages (default 4 classes, priced by headcount), payment status, annual income and optional expenses, and CSV export.
+- **Money:** your own rates by number of students, a choice of payment style, payment status, annual income and optional expenses, and CSV export.
 - **Theory:** upload a PDF or text coaching framework. The supervisor uses the active framework.
-- **Settings:** rates, package size, report templates, certificate expiry reminders, and JSON backup and restore.
+- **Settings:** rates, payment style, package size, report templates, certificate expiry reminders, and JSON backup and restore.
 
 ## Running it
 
@@ -39,7 +39,12 @@ Opened as a plain web page (for example on GitHub Pages), the layout loads, but 
 
 ## Customising
 
-- **Rates:** defaults are S$50 for 1 student and S$65 for 2, set in Settings.
+- **Rates:** none are set when you start. In **Settings → Rates & payment**, add one row per group size you teach: the number of students and the price per class. For example, 1 student at your private rate and 2 students at your sibling rate. A class with more students than any row uses the largest row below it. Clear a row to remove it.
+- **Payment style:** choose one in the same section:
+  - *Prepaid package:* the parent pays before the package starts. Each new package is marked paid, and you're reminded to collect for the next one when a package is used up.
+  - *Pay after package:* each new package starts as not paid. When it's used up, you're reminded to collect.
+  - *Pay per class:* there are no packages. Each class is charged on its own and listed under Money until you mark it paid.
+- **Package size:** set **Classes per package** to any number (4, 8, 10…). You can also edit the price, size and paid status of each package on its own.
 - **Default curriculum:** `DEF_CUR` near the top of the script. It can also be edited in the Skills tab.
 - **Report formats:** set per group under Settings, using placeholders like `{{student_names}}`, `{{lesson_record}}` and `{{plan}}`.
 
